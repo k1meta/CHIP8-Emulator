@@ -1,0 +1,273 @@
+================================================================================
+                    CHIP-8 EMULATOR — PROJECT REPORT
+              Computer Architecture Course Project
+================================================================================
+
+
+1. WHAT THIS PROJECT DOES
+================================================================================
+
+This project is a fully functional CHIP-8 emulator written in Python. It
+simulates the complete hardware of the CHIP-8 virtual machine — a simple
+8-bit computer originally designed in the mid-1970s for the COSMAC VIP and
+Tektronix microcomputers.
+
+The emulator reads CHIP-8 program files (.ch8 ROMs) — binary files
+containing raw machine code — and executes them instruction by instruction,
+just as real hardware would. It reproduces:
+
+  - A CPU with 16 registers, a program counter, stack pointer, and index
+    register
+  - 4 KB of addressable memory
+  - A 64x32 pixel monochrome display
+  - A 16-key hexadecimal keypad
+  - Two hardware timers (delay and sound) running at 60 Hz
+  - A sound buzzer that beeps when the sound timer is active
+  - All 35 machine instructions in the CHIP-8 instruction set
+
+The emulator can run classic CHIP-8 programs including games like Pong,
+Space Invaders, Tetris, and Breakout.
+
+
+2. HOW IT WORKS
+================================================================================
+
+The emulator follows the same fundamental cycle that every processor uses:
+
+  FETCH → DECODE → EXECUTE → REPEAT
+
+  Step 1: FETCH
+    The CPU reads 2 bytes from memory at the current program counter (PC)
+    address and combines them into a single 16-bit instruction (opcode).
+    The PC is then incremented by 2 to point to the next instruction.
+
+  Step 2: DECODE
+    The 16-bit opcode is broken into fields:
+      - First nibble (4 bits): identifies the instruction category
+      - Remaining bits: operands (register indices, memory addresses,
+        constants)
+
+  Step 3: EXECUTE
+    The instruction is carried out — this could be an arithmetic operation,
+    a memory read/write, a screen draw, a conditional branch, or a
+    subroutine call.
+
+  Step 4: TIMER UPDATE
+    Independent of instruction execution, two 8-bit timers count down at
+    a fixed rate of 60 Hz. The sound timer triggers an audible beep when
+    its value is greater than zero.
+
+This cycle runs approximately 500 times per second, with display updates
+and timer decrements synchronized to 60 frames per second.
+
+
+3. WHAT STUDENTS LEARN — COMPUTER ARCHITECTURE CONCEPTS
+================================================================================
+
+Building a CHIP-8 emulator provides hands-on experience with nearly every
+core topic in a computer architecture course:
+
+
+3.1  THE VON NEUMANN ARCHITECTURE
+--------------------------------------------------------------------------
+
+The CHIP-8 follows the Von Neumann model: instructions and data share the
+same 4 KB memory space. Students directly implement:
+
+  - A program counter (PC) that sequences through instructions
+  - Instruction fetching from memory
+  - The stored-program concept (the ROM is loaded into RAM before execution)
+
+This makes the abstract "fetch-decode-execute cycle" from textbooks into
+something tangible and debuggable.
+
+
+3.2  INSTRUCTION SET ARCHITECTURE (ISA)
+--------------------------------------------------------------------------
+
+Students design a decoder for a real instruction set with 35 opcodes
+spanning multiple categories:
+
+  - Fixed-width instructions (all 2 bytes / 16 bits)
+  - Instruction encoding: how register indices, addresses, and immediate
+    values are packed into bit fields
+  - Instruction categories: arithmetic, logic, control flow, memory
+    access, I/O
+  - Opcode decoding by masking and shifting bits
+
+This directly teaches how hardware decodes binary instructions — the same
+principle used in ARM, MIPS, and x86 processors.
+
+
+3.3  REGISTERS AND THE REGISTER FILE
+--------------------------------------------------------------------------
+
+The CHIP-8 has 16 general-purpose 8-bit registers (V0–VF), plus special-
+purpose registers (I, PC, SP). Students learn:
+
+  - The difference between general-purpose and special-purpose registers
+  - How VF acts as a hardware flag register (carry, borrow, collision)
+  - Register width and overflow behavior (8-bit arithmetic wrapping)
+  - Why registers exist (fast access vs. slower main memory)
+
+
+3.4  MEMORY HIERARCHY AND ADDRESSING
+--------------------------------------------------------------------------
+
+The 4 KB memory space teaches:
+
+  - Memory-mapped regions (font data, program space, stack)
+  - Address spaces and memory maps
+  - How the index register (I) acts as a base address pointer for
+    indirect memory access
+  - Big-endian byte ordering (opcodes stored high byte first)
+  - The concept of memory-mapped I/O (display buffer)
+
+
+3.5  THE STACK AND SUBROUTINES
+--------------------------------------------------------------------------
+
+The CHIP-8 stack (16 levels) demonstrates:
+
+  - How CALL pushes the return address onto the stack
+  - How RET pops it back into the program counter
+  - Stack overflow potential (only 16 levels deep)
+  - The relationship between the stack pointer (SP) and stack memory
+  - Why subroutines/functions are fundamental to all programming
+
+
+3.6  ARITHMETIC AND LOGIC UNIT (ALU)
+--------------------------------------------------------------------------
+
+The 8XY_ instruction family implements a miniature ALU:
+
+  - Addition with carry detection (VF = 1 on overflow)
+  - Subtraction with borrow detection (VF = NOT borrow)
+  - Bitwise operations: AND, OR, XOR
+  - Bit shifting (SHL, SHR) with flag extraction
+  - How flags are set AFTER the operation completes
+  - Unsigned 8-bit arithmetic and wrapping behavior
+
+
+3.7  CONTROL FLOW AND BRANCHING
+--------------------------------------------------------------------------
+
+Students implement multiple branch mechanisms:
+
+  - Unconditional jumps (JP: set PC directly)
+  - Conditional skips (SE, SNE: compare and skip next instruction)
+  - Subroutine calls and returns (CALL/RET with stack)
+  - Computed jumps (BNNN: PC = address + register value)
+
+This maps directly to how real CPUs implement if/else, loops, and
+function calls at the hardware level.
+
+
+3.8  INPUT/OUTPUT AND PERIPHERAL INTERACTION
+--------------------------------------------------------------------------
+
+The emulator implements two I/O subsystems:
+
+  Display (output):
+    - Frame buffer concept (a region of memory mapped to screen pixels)
+    - XOR drawing mode (how early hardware rendered graphics)
+    - Sprite-based rendering
+    - Collision detection via hardware flags
+
+  Keyboard (input):
+    - Polling vs. blocking I/O (EX9E polls; FX0A blocks)
+    - Key state registers
+    - Memory-mapped input
+
+  Sound (output):
+    - Timer-driven sound generation
+    - Hardware timers as peripheral controllers
+
+
+3.9  TIMING AND CLOCK SYSTEMS
+--------------------------------------------------------------------------
+
+The emulator requires managing two independent clock domains:
+
+  - CPU clock (~500 Hz): drives instruction execution
+  - Timer clock (60 Hz): drives delay and sound timer decrements
+
+Students learn:
+  - Clock frequency and its effect on execution speed
+  - Clock division (running timers at a fraction of CPU speed)
+  - Real-time synchronization between software and wall-clock time
+  - Why different subsystems run at different speeds
+
+
+3.10  BINARY REPRESENTATION AND BIT MANIPULATION
+--------------------------------------------------------------------------
+
+Every part of the emulator involves binary operations:
+
+  - Extracting bit fields from opcodes via AND masks and shifts
+  - BCD (Binary-Coded Decimal) conversion (FX33 instruction)
+  - Pixel data stored as individual bits within bytes
+  - Big-endian opcode assembly from two memory bytes
+  - Understanding hexadecimal as shorthand for binary
+
+
+3.11  COMPATIBILITY AND HARDWARE QUIRKS
+--------------------------------------------------------------------------
+
+The CHIP-8 has known ambiguities in its instruction set across different
+hardware implementations (original COSMAC VIP vs. CHIP-48 vs. SUPER-CHIP).
+This teaches students:
+
+  - Why hardware documentation must be precise
+  - How implementation-defined behavior causes compatibility issues
+  - The importance of test suites and validation
+  - Real-world engineering trade-offs in backward compatibility
+
+
+4. SKILLS DEVELOPED
+================================================================================
+
+Beyond architecture concepts, building this emulator develops:
+
+  - Systems programming: reading binary files, managing raw memory,
+    bit-level manipulation
+  - Debugging low-level code: when an opcode misbehaves, students must
+    trace execution at the instruction level — the same skill used in
+    hardware debugging
+  - Software engineering: modular design (CPU, display, sound, input as
+    separate components mirrors how real hardware is organized into
+    functional units)
+  - Testing methodology: writing unit tests for individual instructions
+    mirrors hardware verification and validation processes
+
+
+5. PROJECT STRUCTURE
+================================================================================
+
+  main.py        Entry point and game loop (clock synchronization)
+  cpu.py         CPU core: registers, memory, fetch-decode-execute,
+                 all 35 opcodes
+  display.py     Display rendering (frame buffer to screen)
+  sound.py       Sound timer and beep generation
+  keyboard.py    Keypad input mapping and state management
+  config.py      System constants (clock speeds, memory map, quirks)
+  fontset.py     Built-in font sprite data (ROM-resident data)
+  tests/         Unit tests validating every opcode
+
+
+6. CONCLUSION
+================================================================================
+
+A CHIP-8 emulator is one of the most effective hands-on projects for a
+computer architecture course because it transforms abstract concepts —
+fetch-decode-execute, ALU operations, memory addressing, control flow,
+I/O, and timing — into working, observable software. Every line of code
+in the emulator corresponds directly to a hardware concept covered in
+the course curriculum.
+
+The simplicity of CHIP-8 (only 35 instructions, 4 KB memory, 16 registers)
+makes it approachable as a student project while still covering the complete
+breadth of a processor's functionality. It bridges the gap between
+understanding architecture in theory and seeing it execute in practice.
+
+================================================================================
